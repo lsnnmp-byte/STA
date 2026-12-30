@@ -2,7 +2,8 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-  <img src="assets/sta.svg" alt="STA logo" width="120">
+  <img src="
+    sta.svg" alt="STA logo" width="120">
 </picture>
 
 A lightweight REST API with SQLite backend and Markdown checklist importer.
