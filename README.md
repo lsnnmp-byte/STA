@@ -1,9 +1,9 @@
 # STA (Simple App to API)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="sta.svg">
   <img src="
-    sta.svg" alt="STA logo" width="120">
+    sta.svg" width="120">
 </picture>
 
 A lightweight REST API with SQLite backend and Markdown checklist importer.
