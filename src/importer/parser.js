@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 /**
  * Markdown Checklist Parser
  * Parses plain-text/Markdown checklists into structured items.
@@ -7,16 +9,16 @@
  * - # Title (ignored)
  * - ## Subtitle (ignored)
  * - Plain text lines (ignored)
+ *
+ * @param {string} content - Markdown file content
+ * @returns {Array<{ title: string, completed: boolean }>}
  */
-
 export function parseMarkdownChecklist(content) {
   const lines = content.split('\n');
   const items = [];
-  let currentItem = null;
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trimEnd();
-    const trimmed = line.trim();
+  for (const line of lines) {
+    const trimmed = line.trimEnd().trim();
 
     // Skip empty lines and headers
     if (!trimmed || trimmed.startsWith('#')) {
@@ -48,15 +50,19 @@ export function parseMarkdownChecklist(content) {
           completed: false
         });
       }
-      continue;
     }
   }
 
   return items;
 }
 
+/**
+ * Read a file and parse it as a Markdown checklist.
+ *
+ * @param {string} filePath - path to a Markdown file
+ * @returns {Array<{ title: string, completed: boolean }>}
+ */
 export function parseChecklistFile(filePath) {
-  import fs from 'fs';
   const content = fs.readFileSync(filePath, 'utf-8');
   return parseMarkdownChecklist(content);
 }

@@ -1,37 +1,51 @@
 import express from 'express';
 import healthRouter from './routes/health.js';
 import itemsRouter from './routes/items.js';
+import { initDb } from './db.js';
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+/**
+ * Create a configured STA Express app.
+ *
+ * The app is NOT started automatically - call `app.listen()` yourself
+ * or use `startServer()` from 'sta'.
+ *
+ * @param {object} [options]
+ * @param {string} [options.dbPath]  SQLite file location
+ *                                   (default: STA_DB_PATH env or <cwd>/data/sta.db)
+ * @param {boolean} [options.silent] Disable request logging (default: false)
+ * @returns {import('express').Express}
+ */
+export function createApp(options = {}) {
+  if (options.dbPath) initDb(options.dbPath);
 
-app.use(express.json());
+  const app = express();
 
-// Request logging middleware
-app.use((req, res, next) => {
-  console.log(`${new Date().toISOString()} ${req.method} ${req.path}`);
-  next();
-});
+  app.use(express.json());
 
-// Routes
-app.use('/health', healthRouter);
-app.use('/items', itemsRouter);
+  // Request logging middleware
+  if (!options.silent) {
+    app.use((req, res, next) => {
+      console.log(`${new Date().toISOString()} ${req.method} ${req.path}`);
+      next();
+    });
+  }
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ error: 'Not found' });
-});
+  // Routes
+  app.use('/health', healthRouter);
+  app.use('/items', itemsRouter);
 
-// Error handler
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ error: 'Internal server error' });
-});
+  // 404 handler
+  app.use((req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
 
-const server = app.listen(PORT, () => {
-  console.log(`STA API running on http://localhost:${PORT}`);
-  console.log(`Health check: http://localhost:${PORT}/health`);
-  console.log(`Items API: http://localhost:${PORT}/items`);
-});
+  // Error handler
+  app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  });
 
-export default app;
+  return app;
+}
+
+export default createApp;

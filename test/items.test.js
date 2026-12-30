@@ -1,121 +1,140 @@
+import { describe, it, beforeEach, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import request from 'supertest';
-import app from '../src/app.js';
-import { createItem, getAllItems, deleteItem } from '../src/db.js';
+import { createApp } from '../src/app.js';
+import { getAllItems, deleteItem, closeDb } from '../src/db.js';
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sta-test-'));
+const dbPath = path.join(tmpDir, 'test.db');
+const app = createApp({ dbPath, silent: true });
+
+function clearItems() {
+  for (const item of getAllItems()) {
+    deleteItem(item.id);
+  }
+}
 
 describe('Items API', () => {
-  // Clean up before and after tests
   beforeEach(() => {
-    // Clear all items
-    const items = getAllItems();
-    for (const item of items) {
-      deleteItem(item.id);
-    }
+    clearItems();
   });
 
-  afterAll(() => {
-    // Clean up
-    const items = getAllItems();
-    for (const item of items) {
-      deleteItem(item.id);
+  after(() => {
+    clearItems();
+    closeDb();
+    for (const file of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) {
+      try {
+        fs.unlinkSync(file);
+      } catch {
+        // ignore
+      }
+    }
+    try {
+      fs.rmdirSync(tmpDir);
+    } catch {
+      // ignore
     }
   });
 
   describe('GET /health', () => {
-    test('returns health status', async () => {
+    it('returns health status', async () => {
       const res = await request(app).get('/health');
-      expect(res.status).toBe(200);
-      expect(res.body.status).toBe('ok');
-      expect(res.body.timestamp).toBeDefined();
-      expect(res.body.uptime).toBeDefined();
+      assert.equal(res.status, 200);
+      assert.equal(res.body.status, 'ok');
+      assert.ok(res.body.timestamp);
+      assert.notEqual(res.body.uptime, undefined);
     });
   });
 
   describe('GET /items', () => {
-    test('returns empty array initially', async () => {
+    it('returns empty array initially', async () => {
       const res = await request(app).get('/items');
-      expect(res.status).toBe(200);
-      expect(res.body).toEqual([]);
+      assert.equal(res.status, 200);
+      assert.deepStrictEqual(res.body, []);
     });
 
-    test('returns created items', async () => {
+    it('returns created items', async () => {
       await request(app).post('/items').send({ title: 'Test item' });
       await request(app).post('/items').send({ title: 'Another item' });
 
       const res = await request(app).get('/items');
-      expect(res.status).toBe(200);
-      expect(res.body).toHaveLength(2);
-      expect(res.body[0].title).toBe('Another item'); // Most recent first
-      expect(res.body[1].title).toBe('Test item');
+      assert.equal(res.status, 200);
+      assert.equal(res.body.length, 2);
+      assert.equal(res.body[0].title, 'Another item'); // Most recent first
+      assert.equal(res.body[1].title, 'Test item');
     });
   });
 
   describe('POST /items', () => {
-    test('creates a new item', async () => {
+    it('creates a new item', async () => {
       const res = await request(app)
         .post('/items')
         .send({ title: 'New item', description: 'Test description' });
 
-      expect(res.status).toBe(201);
-      expect(res.body.id).toBeDefined();
-      expect(res.body.title).toBe('New item');
-      expect(res.body.description).toBe('Test description');
-      expect(res.body.completed).toBe(0);
+      assert.equal(res.status, 201);
+      assert.ok(res.body.id);
+      assert.equal(res.body.title, 'New item');
+      assert.equal(res.body.description, 'Test description');
+      assert.equal(res.body.completed, 0);
     });
 
-    test('requires title', async () => {
+    it('requires title', async () => {
       const res = await request(app)
         .post('/items')
         .send({ description: 'No title' });
 
-      expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Title is required');
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error, 'Title is required');
     });
 
-    test('rejects empty title', async () => {
+    it('rejects empty title', async () => {
       const res = await request(app)
         .post('/items')
         .send({ title: '   ' });
 
-      expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Title is required');
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error, 'Title is required');
     });
 
-    test('trims title whitespace', async () => {
+    it('trims title whitespace', async () => {
       const res = await request(app)
         .post('/items')
         .send({ title: '  Trimmed  ' });
 
-      expect(res.status).toBe(201);
-      expect(res.body.title).toBe('Trimmed');
+      assert.equal(res.status, 201);
+      assert.equal(res.body.title, 'Trimmed');
     });
   });
 
   describe('GET /items/:id', () => {
-    test('returns item by id', async () => {
+    it('returns item by id', async () => {
       const created = await request(app)
         .post('/items')
         .send({ title: 'Find me' });
 
       const res = await request(app).get(`/items/${created.body.id}`);
-      expect(res.status).toBe(200);
-      expect(res.body.title).toBe('Find me');
+      assert.equal(res.status, 200);
+      assert.equal(res.body.title, 'Find me');
     });
 
-    test('returns 404 for non-existent item', async () => {
+    it('returns 404 for non-existent item', async () => {
       const res = await request(app).get('/items/999999');
-      expect(res.status).toBe(404);
-      expect(res.body.error).toBe('Item not found');
+      assert.equal(res.status, 404);
+      assert.equal(res.body.error, 'Item not found');
     });
 
-    test('returns 400 for invalid id', async () => {
+    it('returns 400 for invalid id', async () => {
       const res = await request(app).get('/items/abc');
-      expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Invalid ID');
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error, 'Invalid ID');
     });
   });
 
   describe('PUT /items/:id', () => {
-    test('updates item title', async () => {
+    it('updates item title', async () => {
       const created = await request(app)
         .post('/items')
         .send({ title: 'Original' });
@@ -124,11 +143,11 @@ describe('Items API', () => {
         .put(`/items/${created.body.id}`)
         .send({ title: 'Updated' });
 
-      expect(res.status).toBe(200);
-      expect(res.body.title).toBe('Updated');
+      assert.equal(res.status, 200);
+      assert.equal(res.body.title, 'Updated');
     });
 
-    test('updates completed status', async () => {
+    it('updates completed status', async () => {
       const created = await request(app)
         .post('/items')
         .send({ title: 'Toggle me' });
@@ -137,51 +156,52 @@ describe('Items API', () => {
         .put(`/items/${created.body.id}`)
         .send({ completed: true });
 
-      expect(res.status).toBe(200);
-      expect(res.body.completed).toBe(1);
+      assert.equal(res.status, 200);
+      assert.equal(res.body.completed, 1);
     });
 
-    test('returns 404 for non-existent item', async () => {
+    it('returns 404 for non-existent item', async () => {
       const res = await request(app)
         .put('/items/999999')
         .send({ title: 'Updated' });
 
-      expect(res.status).toBe(404);
-      expect(res.body.error).toBe('Item not found');
+      assert.equal(res.status, 404);
+      assert.equal(res.body.error, 'Item not found');
     });
 
-    test('returns 400 for invalid id', async () => {
+    it('returns 400 for invalid id', async () => {
       const res = await request(app)
         .put('/items/abc')
         .send({ title: 'Updated' });
 
-      expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Invalid ID');
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error, 'Invalid ID');
     });
   });
 
   describe('DELETE /items/:id', () => {
-    test('deletes an item', async () => {
+    it('deletes an item', async () => {
       const created = await request(app)
         .post('/items')
         .send({ title: 'Delete me' });
 
       const res = await request(app).delete(`/items/${created.body.id}`);
-      expect(res.status).toBe(204);
+      assert.equal(res.status, 204);
 
       const getRes = await request(app).get(`/items/${created.body.id}`);
-      expect(getRes.status).toBe(404);
+      assert.equal(getRes.status, 404);
     });
 
-    test('returns 404 for non-existent item', async () => {
+    it('returns 404 for non-existent item', async () => {
       const res = await request(app).delete('/items/999999');
-      expect(res.status).toBe(404);
-      expect(res.body.error).toBe('Item not found');
+      assert.equal(res.status, 404);
+      assert.equal(res.body.error, 'Item not found');
     });
 
-    test('returns 400 for invalid id', async () => {
+    it('returns 400 for invalid id', async () => {
       const res = await request(app).delete('/items/abc');
-      expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Invalid ID');
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error, 'Invalid ID');
     });
   });
+});

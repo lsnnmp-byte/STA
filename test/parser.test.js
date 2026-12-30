@@ -1,85 +1,88 @@
-import { parseMarkdownChecklist } from './parser.js';
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseMarkdownChecklist } from '../src/importer/parser.js';
 
 describe('Markdown Checklist Parser', () => {
   describe('parseMarkdownChecklist', () => {
-    test('parses unchecked items', () => {
+    it('parses unchecked items', () => {
       const input = '- [ ] Buy milk\n- [ ] Walk the dog';
       const result = parseMarkdownChecklist(input);
-      expect(result).toEqual([
+      assert.deepStrictEqual(result, [
         { title: 'Buy milk', completed: false },
         { title: 'Walk the dog', completed: false }
       ]);
     });
 
-    test('parses checked items', () => {
+    it('parses checked items', () => {
       const input = '- [x] Done task\n- [X] Another done';
       const result = parseMarkdownChecklist(input);
-      expect(result).toEqual([
+      assert.deepStrictEqual(result, [
         { title: 'Done task', completed: true },
         { title: 'Another done', completed: true }
       ]);
     });
 
-    test('parses mixed checked and unchecked', () => {
+    it('parses mixed checked and unchecked', () => {
       const input = '- [ ] First\n- [x] Second\n- [ ] Third';
       const result = parseMarkdownChecklist(input);
-      expect(result).toEqual([
+      assert.deepStrictEqual(result, [
         { title: 'First', completed: false },
         { title: 'Second', completed: true },
         { title: 'Third', completed: false }
       ]);
     });
 
-    test('ignores headers', () => {
+    it('ignores headers', () => {
       const input = '# Shopping List\n- [ ] Milk\n## Subtitle\n- [x] Eggs';
       const result = parseMarkdownChecklist(input);
-      expect(result).toEqual([
+      assert.deepStrictEqual(result, [
         { title: 'Milk', completed: false },
         { title: 'Eggs', completed: true }
       ]);
     });
 
-    test('ignores empty lines and plain text', () => {
+    it('ignores empty lines and plain text', () => {
       const input = 'Some text\n\n- [ ] Item\n\nMore text';
       const result = parseMarkdownChecklist(input);
-      expect(result).toEqual([
+      assert.deepStrictEqual(result, [
         { title: 'Item', completed: false }
       ]);
     });
 
-    test('handles asterisk bullets', () => {
+    it('handles asterisk bullets', () => {
       const input = '* [ ] Asterisk item\n- [x] Dash item';
       const result = parseMarkdownChecklist(input);
-      expect(result).toEqual([
+      assert.deepStrictEqual(result, [
         { title: 'Asterisk item', completed: false },
         { title: 'Dash item', completed: true }
       ]);
     });
 
-    test('handles uppercase X', () => {
+    it('handles uppercase X', () => {
       const input = '- [X] Uppercase';
       const result = parseMarkdownChecklist(input);
-      expect(result).toEqual([
+      assert.deepStrictEqual(result, [
         { title: 'Uppercase', completed: true }
       ]);
     });
 
-    test('handles plain list items without checkbox', () => {
+    it('handles plain list items without checkbox', () => {
       const input = '- Plain item\n- [x] Checked item';
       const result = parseMarkdownChecklist(input);
-      expect(result).toEqual([
+      assert.deepStrictEqual(result, [
         { title: 'Plain item', completed: false },
         { title: 'Checked item', completed: true }
       ]);
     });
 
-    test('handles empty input', () => {
+    it('handles empty input', () => {
       const result = parseMarkdownChecklist('');
-      expect(result).toEqual([]);
+      assert.deepStrictEqual(result, []);
     });
 
-    test('handles only whitespace', () => {
+    it('handles only whitespace', () => {
       const result = parseMarkdownChecklist('   \n\n   ');
-      expect(result).toEqual([]);
+      assert.deepStrictEqual(result, []);
     });
   });
+});

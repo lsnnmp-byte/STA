@@ -1,25 +1,65 @@
 {
-  "name": "sta",
-  "version": "1.0.0",
+  "name": "@lsnnmp/satapi",
+  "version": "1.1.0",
   "description": "Simple App to API - REST API with SQLite backend and Markdown checklist importer",
-  "main": "src/app.js",
   "type": "module",
-  "scripts": {
-    "start": "node src/app.js",
-    "dev": "node --watch src/app.js",
-    "import": "node src/importer/index.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
-    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch"
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./app": "./src/app.js",
+    "./server": "./src/server.js",
+    "./db": "./src/db.js",
+    "./parser": "./src/importer/parser.js",
+    "./importer": "./src/importer/importer.js",
+    "./package.json": "./package.json"
   },
-  "keywords": ["api", "sqlite", "express", "checklist", "importer"],
-  "author": "",
+  "bin": {
+    "satapi": "./bin/sta.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/sta.js serve",
+    "dev": "node --watch bin/sta.js serve",
+    "import": "node bin/sta.js import",
+    "test": "node --test test/",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "api",
+    "rest",
+    "sqlite",
+    "express",
+    "checklist",
+    "importer",
+    "markdown",
+    "cli"
+  ],
+  "author": "blinking bit <lsnnmp@gmail.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lsnnmp-byte/STA.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lsnnmp-byte/STA/issues"
+  },
+  "homepage": "https://github.com/lsnnmp-byte/STA#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
-    "express": "^4.19.2",
-    "better-sqlite3": "^9.6.0"
+    "better-sqlite3": "^13.2.0",
+    "express": "^4.21.2"
   },
   "devDependencies": {
-    "jest": "^29.7.0",
     "supertest": "^7.0.0"
   }
 }
