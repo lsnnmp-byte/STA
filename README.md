@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-  <img src="https://ibb.co/0yfKzB7K" alt="STA logo" width="120">
+  <img src="assets/sta.svg" alt="STA logo" width="120">
 </picture>
 
 A lightweight REST API with SQLite backend and Markdown checklist importer.
